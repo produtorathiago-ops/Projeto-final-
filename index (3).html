@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INZ PRODUTORA Trailer's</title>
+    <style>
+        :root {
+            --primary-blue: #002366;
+            --primary-red: #CC0000;
+            --primary-yellow: #FFD700;
+            --bg-dark: #0a0a0a;
+            --card-bg: #1a1a1a;
+            --text-white: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 4px solid var(--primary-yellow);
+            padding-bottom: 10px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .app-header h1 {
+            font-size: 1.8rem;
+            color: var(--primary-yellow);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .search-area {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid var(--primary-blue);
+            background: #fff;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        button {
+            background-color: var(--primary-red);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        button:hover { background-color: #ff0000; transform: translateY(-2px); }
+
+        #results {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .movie-card {
+            background: var(--card-bg);
+            border: 2px solid var(--primary-blue);
+            border-radius: 8px;
+            overflow: hidden;
+            padding: 15px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .movie-card img {
+            width: 100%;
+            height: auto;
+            border-radius: 4px;
+            border-bottom: 3px solid var(--primary-yellow);
+        }
+
+        .movie-info h2 {
+            color: var(--primary-yellow);
+            margin: 15px 0 10px 0;
+            font-size: 1.4rem;
+        }
+
+        .movie-info p {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #ccc;
+            margin-bottom: 15px;
+        }
+
+        .trailer-link {
+            display: block;
+            text-align: center;
+            background: var(--primary-blue);
+            color: white;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .collab-section {
+            margin-top: 50px;
+            background: #111;
+            padding: 20px;
+            border: 1px dashed var(--primary-yellow);
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 8px;
+        }
+
+        .pix-key {
+            color: var(--primary-yellow);
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            background: #222;
+            padding: 10px;
+            word-break: break-all;
+        }
+
+        .loader {
+            display: none;
+            color: var(--primary-yellow);
+            margin: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <h1>INZ PRODUTORA Trailer's</h1>
+    </header>
+
+    <div class="search-area">
+        <input type="text" id="movieInput" placeholder="Ex: A Espera de um Milagre">
+        <button onclick="searchMovie()">BUSCAR</button>
+    </div>
+
+    <div id="loader" class="loader">BUSCANDO VIBE MUNDIAL...</div>
+
+    <div id="results"></div>
+
+    <section class="collab-section">
+        <p>Colabore para a melhoria do nosso app!</p>
+        <span class="pix-key">Pix: thiagofirminodeandrade@gmail.com</span>
+    </section>
+
+    <script>
+        // CONFIGURAÇÃO DA API
+        const API_KEY = 'COLOQUE_SUA_CHAVE_AQUI'; // <--- INSIRA SUA CHAVE TMDB AQUI
+        const BASE_URL = 'https://api.themoviedb.org/3';
+
+        async function searchMovie() {
+            const query = document.getElementById('movieInput').value;
+            const resultsContainer = document.getElementById('results');
+            const loader = document.getElementById('loader');
+
+            if (!query) return alert("Por favor, digite o nome de um filme.");
+            if (API_KEY === 'COLOQUE_SUA_CHAVE_AQUI') return alert("Erro: Chave API não configurada no código.");
+
+            resultsContainer.innerHTML = '';
+            loader.style.display = 'block';
+
+            try {
+                // 1. Busca o filme digitado para pegar o ID
+                const searchResponse = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}&language=pt-BR`);
+                const searchData = await searchResponse.json();
+
+                if (searchData.results.length === 0) {
+                    loader.style.display = 'none';
+                    return resultsContainer.innerHTML = '<p style="text-align:center">Filme base não encontrado.</p>';
+                }
+
+                const movieBaseId = searchData.results[0].id;
+
+                // 2. Busca recomendações baseadas no ID (Vibe)
+                const recResponse = await fetch(`${BASE_URL}/movie/${movieBaseId}/recommendations?api_key=${API_KEY}&language=pt-BR`);
+                const recData = await recResponse.json();
+
+                // Pegamos os 2 primeiros conforme requisito
+                const finalMovies = recData.results.slice(0, 2);
+
+                if (finalMovies.length === 0) {
+                    loader.style.display = 'none';
+                    return resultsContainer.innerHTML = '<p style="text-align:center">Nenhuma recomendação de "vibe" encontrada.</p>';
+                }
+
+                for (const movie of finalMovies) {
+                    // 3. Busca o Trailer (Prioridade PT-BR, fallback Global)
+                    let videoKey = await getMovieTrailer(movie.id);
+                    let trailerUrl = videoKey ? `https://www.youtube.com/watch?v=${videoKey}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(movie.title + ' trailer oficial brasil')}`;
+
+                    // Renderização do Card
+                    resultsContainer.innerHTML += `
+                        <div class="movie-card">
+                            <img src="${movie.poster_path ? 'https://image.tmdb.org/t/p/w500' + movie.poster_path : 'https://via.placeholder.com/500x750?text=Sem+Capa'}" alt="${movie.title}">
+                            <div class="movie-info">
+                                <h2>${movie.title}</h2>
+                                <p>${movie.overview ? movie.overview.substring(0, 180) + '...' : 'Descrição não traduzida para português.'}</p>
+                                <a href="${trailerUrl}" target="_blank" class="trailer-link">VER TRAILER AGORA</a>
+                            </div>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error(error);
+                resultsContainer.innerHTML = '<p style="text-align:center; color:red">Erro de conexão. Tente novamente.</p>';
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        async function getMovieTrailer(movieId) {
+            try {
+                // Tenta em Português
+                const vRes = await fetch(`${BASE_URL}/movie/${movieId}/videos?api_key=${API_KEY}&language=pt-BR`);
+                const vData = await vRes.json();
+                let trailer = vData.results.find(v => v.type === 'Trailer' && v.site === 'YouTube');
+
+                // Se não achar, tenta Global
+                if (!trailer) {
+                    const vResGlobal = await fetch(`${BASE_URL}/movie/${movieId}/videos?api_key=${API_KEY}`);
+                    const vDataGlobal = await vResGlobal.json();
+                    trailer = vDataGlobal.results.find(v => v.type === 'Trailer' && v.site === 'YouTube');
+                }
+                return trailer ? trailer.key : null;
+            } catch (e) {
+                return null;
+            }
+        }
+    </script>
+</body>
+</html>
